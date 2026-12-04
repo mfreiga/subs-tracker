@@ -15,18 +15,18 @@ Add what you pay for, which account it's paid from, and see your monthly total.
 ## How it works
 
 - `public/`: the site (plain HTML, CSS, JS, no build step)
-- `functions/api/subs.js`: a Cloudflare Pages Function that loads and saves the list in Cloudflare KV. It only answers if the request carries the right passphrase.
+- `functions/api/`: Cloudflare Pages Functions that load, save and delete subscriptions in a Cloudflare D1 database. `_middleware.js` checks the passphrase and creates the table on first use.
 
 ## Deploy on Cloudflare Pages
 
-1. **Create the storage:** Cloudflare dashboard → *Storage & Databases → KV* → *Create* → name it `subs`.
+1. **Create the database:** Cloudflare dashboard → *Storage & Databases → D1 SQL Database* → *Create* → name it `subs`. (No need to create a table, the app does that itself.)
 2. **Create the site:** *Workers & Pages → Create → Pages → Connect to Git* → pick this repo.
    - Framework preset: *None*
    - Build command: *(leave empty)*
    - Build output directory: `public`
    - Deploy.
 3. **Connect storage and passphrase:** open the project → *Settings*:
-   - *Bindings → Add → KV namespace*: variable name `SUBS`, namespace `subs`.
+   - *Bindings → Add → D1 database*: variable name `DB`, database `subs`.
    - *Variables and Secrets → Add*: type *Secret*, name `PASSPHRASE`, value = your passphrase.
 4. **Redeploy** so the settings apply: *Deployments* → latest → *⋯ → Retry deployment*.
 
@@ -35,7 +35,7 @@ Open the site, enter your passphrase once per device, done.
 ## Run locally
 
 ```bash
-npx wrangler pages dev public --kv SUBS --binding PASSPHRASE=test
+npx wrangler pages dev public --d1 DB --binding PASSPHRASE=test
 ```
 
 Then open http://localhost:8788 and unlock with `test`.

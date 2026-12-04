@@ -11,8 +11,8 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 // --- Server sync -----------------------------------------------------------
 
-async function api(method, body) {
-  const res = await fetch('/api/subs', {
+async function api(method, id = '', body) {
+  const res = await fetch(`/api/subs/${id}`, {
     method,
     headers: { 'X-Passphrase': encodeURIComponent(localStorage.getItem(PASS_KEY) || '') },
     body: body && JSON.stringify(body),
@@ -35,9 +35,10 @@ async function load() {
   }
 }
 
-function save() {
+// Updates the screen right away, then saves (PUT) or deletes (DELETE) one subscription on the server.
+function sync(method, id, body) {
   render();
-  api('PUT', subs).catch((e) => {
+  api(method, id, body).catch((e) => {
     if (e.message !== 'locked') alert('Could not save. Check your connection and try again.');
   });
 }
@@ -176,7 +177,7 @@ form.addEventListener('submit', () => {
     site: f.site.value.trim(),
   };
   subs = editingId ? subs.map((s) => (s.id === editingId ? data : s)) : [...subs, data];
-  save();
+  sync('PUT', data.id, data);
 });
 
 $('#addBtn').onclick = () => openForm();
@@ -189,7 +190,7 @@ $('#list').addEventListener('click', (e) => {
   if (e.target.closest('.del')) {
     if (confirm(`Delete ${sub.name}?`)) {
       subs = subs.filter((s) => s.id !== sub.id);
-      save();
+      sync('DELETE', sub.id);
     }
   } else {
     openForm(sub);
