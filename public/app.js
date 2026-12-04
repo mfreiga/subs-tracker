@@ -1,18 +1,58 @@
-const KEY = 'subs.v1';
+const PASS_KEY = 'subs.pass';
 const PER_MONTH = { week: 52 / 12, month: 1, quarter: 1 / 3, year: 1 / 12 };
 const CYCLE_LABEL = { week: 'Weekly', month: 'Monthly', quarter: 'Quarterly', year: 'Yearly' };
 
-let subs = JSON.parse(localStorage.getItem(KEY) || '[]');
+let subs = [];
 let filter = null; // selected payment method, or null for all
 
 const $ = (s) => document.querySelector(s);
 const eur = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-function save() {
-  localStorage.setItem(KEY, JSON.stringify(subs));
-  render();
+// --- Server sync -----------------------------------------------------------
+
+async function api(method, body) {
+  const res = await fetch('/api/subs', {
+    method,
+    headers: { 'X-Passphrase': encodeURIComponent(localStorage.getItem(PASS_KEY) || '') },
+    body: body && JSON.stringify(body),
+  });
+  if (res.status === 401) {
+    localStorage.removeItem(PASS_KEY);
+    $('#lock').showModal();
+    throw new Error('locked');
+  }
+  if (!res.ok) throw new Error(`Server error ${res.status}`);
+  return method === 'GET' ? res.json() : null;
 }
+
+async function load() {
+  try {
+    subs = await api('GET');
+    render();
+  } catch (e) {
+    if (e.message !== 'locked') alert('Could not load your subscriptions. Check your connection.');
+  }
+}
+
+function save() {
+  render();
+  api('PUT', subs).catch((e) => {
+    if (e.message !== 'locked') alert('Could not save. Check your connection and try again.');
+  });
+}
+
+$('#lockForm').addEventListener('submit', (e) => {
+  localStorage.setItem(PASS_KEY, e.target.elements.pass.value);
+  e.target.reset();
+  load();
+});
+$('#lock').addEventListener('cancel', (e) => e.preventDefault()); // can't Esc past the lock
+
+// Pick up changes made on another device when you come back to the tab.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && !$('#dialog').open && !$('#lock').open) load();
+});
 
 // --- Dates ---------------------------------------------------------------
 
@@ -163,31 +203,4 @@ $('#filters').addEventListener('click', (e) => {
   render();
 });
 
-// --- Backup --------------------------------------------------------------
-
-$('#exportBtn').onclick = () => {
-  const blob = new Blob([JSON.stringify(subs, null, 2)], { type: 'application/json' });
-  const a = Object.assign(document.createElement('a'), {
-    href: URL.createObjectURL(blob),
-    download: `subs-backup-${today().toLocaleDateString('sv')}.json`,
-  });
-  a.click();
-};
-
-$('#importFile').onchange = async (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  try {
-    const data = JSON.parse(await file.text());
-    if (!Array.isArray(data)) throw new Error();
-    if (confirm(`Replace your current list with ${data.length} subscriptions from the backup?`)) {
-      subs = data;
-      save();
-    }
-  } catch {
-    alert('That file is not a valid backup.');
-  }
-  e.target.value = '';
-};
-
-render();
+load();

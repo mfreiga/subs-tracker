@@ -20,13 +20,16 @@
 
     <nav id="filters" class="chips"></nav>
     <ul id="list"></ul>
-    <p id="empty" class="empty">Nothing here yet. Hit <b>+ Add</b> to track your first subscription.</p>
-
-    <footer>
-      <button id="exportBtn" class="link">Export backup</button> ·
-      <label class="link">Import backup<input type="file" id="importFile" accept=".json" hidden></label>
-    </footer>
+    <p id="empty" class="empty" hidden>Nothing here yet. Hit <b>+ Add</b> to track your first subscription.</p>
   </main>
+
+  <dialog id="lock">
+    <form id="lockForm" method="dialog">
+      <h2>🔒 Unlock</h2>
+      <label>Passphrase<input name="pass" type="password" required autofocus></label>
+      <div class="actions"><button type="submit" class="primary">Unlock</button></div>
+    </form>
+  </dialog>
 
   <dialog id="dialog">
     <form id="form" method="dialog">
