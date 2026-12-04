@@ -2,6 +2,10 @@ const PASS_KEY = 'subs.pass';
 const PER_MONTH = { week: 52 / 12, month: 1, quarter: 1 / 3, year: 1 / 12 };
 const CYCLE_LABEL = { week: 'Weekly', month: 'Monthly', quarter: 'Quarterly', year: 'Yearly' };
 
+// Set to true to enter a next payment date and see "in 3 days" etc. in the list.
+// When false the list is sorted by price, most expensive first.
+const SHOW_DATES = false;
+
 let subs = [];
 let filter = null; // selected payment method, or null for all
 
@@ -114,7 +118,7 @@ function render() {
   const shown = subs
     .filter((s) => !filter || s.method === filter)
     .map((s) => ({ ...s, due: nextPayment(s) }))
-    .sort((a, b) => a.due - b.due);
+    .sort((a, b) => (SHOW_DATES ? a.due - b.due : monthlyOf(b) - monthlyOf(a)));
 
   const monthly = shown.reduce((sum, s) => sum + monthlyOf(s), 0);
   $('#monthly').textContent = eur(monthly);
@@ -136,7 +140,7 @@ function render() {
              alt="" onload="checkLogo(this)" onerror="this.remove()">
       </div>
       <div class="info"><b>${esc(s.name)}</b><small>${esc(s.method)} · ${CYCLE_LABEL[s.cycle]}</small></div>
-      <div class="due"><b>${eur(s.amount)}</b><small class="${soon ? 'soon' : ''}">${dueLabel(s.due)}</small></div>
+      <div class="due"><b>${eur(s.amount)}</b>${SHOW_DATES ? `<small class="${soon ? 'soon' : ''}">${dueLabel(s.due)}</small>` : ''}</div>
       <button class="del" title="Delete" aria-label="Delete ${esc(s.name)}">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
       </button>
@@ -149,6 +153,10 @@ function render() {
 // --- Form ----------------------------------------------------------------
 
 const form = $('#form');
+
+// Without dates the field stays hidden but still holds a date (today, or the saved one).
+$('#nextField').hidden = !SHOW_DATES;
+form.elements.next.required = SHOW_DATES;
 const dialog = $('#dialog');
 let editingId = null;
 
