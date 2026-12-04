@@ -1,6 +1,7 @@
 # subs.
 
-A small, manual subscription tracker. Add what you pay for, which account it's paid from, and see your monthly total at a glance.
+A small, manual subscription tracker. wanted to have an overwiew of my subscriptions...
+Add what you pay for, which account it's paid from, and see your monthly total.
 
 ## Features
 
@@ -41,4 +42,4 @@ Then open http://localhost:8788 and unlock with `test`.
 
 ---
 
-Built with the help of [Claude Code](https://claude.com/claude-code).
+Ofc this was with the help of Claude Code
