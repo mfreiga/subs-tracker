@@ -36,7 +36,12 @@
       <h2 id="formTitle">New subscription</h2>
       <label>Name<input name="name" required placeholder="Spotify" autocomplete="off"></label>
       <div class="row">
-        <label>Price (€)<input name="amount" type="number" step="0.01" min="0" required placeholder="10.99"></label>
+        <label>Price
+          <div class="price">
+            <input name="amount" type="number" step="0.01" min="0" required placeholder="10.99">
+            <select name="currency"><option>EUR</option><option>USD</option><option>EGP</option></select>
+          </div>
+        </label>
         <label>Billing
           <select name="cycle">
             <option value="month">Monthly</option>

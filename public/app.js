@@ -10,8 +10,29 @@ let subs = [];
 let filter = null; // selected payment method, or null for all
 
 const $ = (s) => document.querySelector(s);
-const eur = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n);
+const money = (n, currency = 'EUR') => new Intl.NumberFormat('de-DE', { style: 'currency', currency }).format(n);
+const eur = (n) => money(n);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+// --- Exchange rates ----------------------------------------------------------
+// Daily rates (1 EUR = x USD/EGP) from a free public service. The last ones are kept,
+// so totals still work if it is down.
+
+const RATES_KEY = 'subs.rates';
+let rates = JSON.parse(localStorage.getItem(RATES_KEY) || '{"EUR":1}');
+
+fetch('https://open.er-api.com/v6/latest/EUR')
+  .then((r) => r.json())
+  .then((d) => {
+    if (d.result !== 'success') return;
+    rates = d.rates;
+    localStorage.setItem(RATES_KEY, JSON.stringify(rates));
+    render();
+  })
+  .catch(() => {});
+
+const currencyOf = (s) => s.currency || 'EUR';
+const toEur = (s) => s.amount / (rates[currencyOf(s)] || NaN); // NaN until a rate is known
 
 // --- Server sync -----------------------------------------------------------
 
@@ -114,14 +135,15 @@ function render() {
   const methods = [...new Set(subs.map((s) => s.method))].sort();
   if (filter && !methods.includes(filter)) filter = null;
 
-  const monthlyOf = (s) => s.amount * PER_MONTH[s.cycle];
+  const monthlyOf = (s) => (toEur(s) || 0) * PER_MONTH[s.cycle];
+  const converted = subs.some((s) => currencyOf(s) !== 'EUR');
   const shown = subs
     .filter((s) => !filter || s.method === filter)
     .map((s) => ({ ...s, due: nextPayment(s) }))
     .sort((a, b) => (SHOW_DATES ? a.due - b.due : monthlyOf(b) - monthlyOf(a)));
 
   const monthly = shown.reduce((sum, s) => sum + monthlyOf(s), 0);
-  $('#monthly').textContent = eur(monthly);
+  $('#monthly').textContent = (converted ? '≈ ' : '') + eur(monthly);
   $('#count').textContent = shown.length;
 
   $('#methods').innerHTML = methods.map((m) => `<option value="${esc(m)}">`).join('');
@@ -140,7 +162,7 @@ function render() {
              alt="" onload="checkLogo(this)" onerror="this.remove()">
       </div>
       <div class="info"><b>${esc(s.name)}</b><small>${esc(s.method)} · ${CYCLE_LABEL[s.cycle]}</small></div>
-      <div class="due"><b>${eur(s.amount)}</b>${SHOW_DATES ? `<small class="${soon ? 'soon' : ''}">${dueLabel(s.due)}</small>` : ''}</div>
+      <div class="due"><b>${money(s.amount, currencyOf(s))}</b>${SHOW_DATES ? `<small class="${soon ? 'soon' : ''}">${dueLabel(s.due)}</small>` : ''}</div>
       <button class="del" title="Delete" aria-label="Delete ${esc(s.name)}">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
       </button>
@@ -166,6 +188,7 @@ function openForm(sub) {
   form.reset();
   if (sub) {
     for (const key of ['name', 'amount', 'cycle', 'method', 'site']) form.elements[key].value = sub[key] ?? '';
+    form.elements.currency.value = currencyOf(sub);
     form.elements.next.value = nextPayment(sub).toLocaleDateString('sv'); // yyyy-mm-dd
   } else {
     form.elements.next.value = today().toLocaleDateString('sv');
@@ -179,6 +202,7 @@ form.addEventListener('submit', () => {
     id: editingId ?? crypto.randomUUID(),
     name: f.name.value.trim(),
     amount: parseFloat(f.amount.value),
+    currency: f.currency.value,
     cycle: f.cycle.value,
     next: f.next.value,
     method: f.method.value.trim(),

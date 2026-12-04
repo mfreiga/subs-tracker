@@ -15,6 +15,8 @@ export async function onRequest({ request, env, next }) {
         cycle TEXT NOT NULL, next TEXT NOT NULL, method TEXT NOT NULL, site TEXT
       )`
     ).run();
+    // Added later: fails harmlessly if the column already exists.
+    await env.DB.prepare(`ALTER TABLE subs ADD COLUMN currency TEXT NOT NULL DEFAULT 'EUR'`).run().catch(() => {});
     ready = true;
   }
   return next();

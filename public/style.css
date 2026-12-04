@@ -118,4 +118,6 @@ input, select {
   color-scheme: dark;
 }
 input:focus, select:focus { outline: none; border-color: var(--accent); }
+.price { display: flex; gap: 6px; }
+.price select { width: auto; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
