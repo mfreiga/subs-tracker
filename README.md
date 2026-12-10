@@ -1,7 +1,7 @@
 # subs.
 
-A small, manual subscription tracker. wanted to have an overwiew of my subscriptions...
-Add what you pay for, which account it's paid from, and see your monthly total.
+A small, manual subscription tracker. wanted to have an overwiew of my subscriptions, to know what I pay a month. Not connected to banks or email, you just add what you pay for, which account it's paid from, and see your monthly total.
+set it up on cloudflare with a small database and you can access it anytime from any device.
 
 ## Features
 
@@ -42,4 +42,3 @@ Then open http://localhost:8788 and unlock with `test`.
 
 ---
 
-Ofc this was with the help of Claude Code
